@@ -22,4 +22,19 @@ const authLimiter = rateLimit({
   },
 });
 
-module.exports = { generalLimiter, authLimiter };
+// Health-check limiter – protects /whatsapp/health from polling floods.
+// The route itself caches its response for 60 s, but this caps abuse per IP
+// so a runaway client cannot even burn through the cached slot.
+const healthLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 20,             // 20 health checks per minute per IP
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    status: 'error',
+    service: 'whatsapp',
+    details: 'Too many health checks, slow down.',
+  },
+});
+
+module.exports = { generalLimiter, authLimiter, healthLimiter };
